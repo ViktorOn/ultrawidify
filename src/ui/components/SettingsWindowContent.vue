@@ -71,7 +71,7 @@
               <mdicon name="alert" :size="32" />
             </div>
             <div>
-              This site is blocking automatic aspect ratio detection. You will have to adjust aspect ratio manually.<br/>
+              {{ $t('settings.warning.drm') }}<br/>
               <!-- <a>Learn more ...</a> -->
             </div>
           </div>
@@ -84,7 +84,7 @@
               <mdicon name="information" :size="24" />
             </div>
             <div>
-              Some settings will only reply after page reload.
+              {{ $t('settings.warning.reload') }}
             </div>
           </div>
         </div>
@@ -104,7 +104,7 @@
             'embedded-extension-settings',
           ].includes(selectedTab)">
             <template v-if="!settings || !siteSettings">
-              Loading settings ...
+              {{ $t('settings.loadingSite') }}
 
               <pre>         site: {{site}}</pre>
               <pre>     settings: {{!!settings}}</pre>
@@ -112,7 +112,7 @@
             </template>
             <template v-else>
               <template v-if="settings && selectedTab === 'site-extension-settings'" >
-                <h3>Settings for {{site?.host}}</h3>
+                <h3>{{ $t('settings.site.title', {host: site?.host}) }}</h3>
                 <SiteExtensionSettings
                   :settings="settings"
                   :siteSettings="siteSettings"
@@ -121,7 +121,7 @@
               </template>
 
               <template v-if="settings && selectedTab === 'window.site-extension-settings'" >
-                <h3>Settings for {{site?.host}}</h3>
+                <h3>{{ $t('settings.site.title', {host: site?.host}) }}</h3>
                 <SiteExtensionSettings
                   :settings="settings"
                   :siteSettings="siteSettings"
@@ -130,7 +130,7 @@
               </template>
 
               <template v-if="settings && selectedTab === 'embedded-extension-settings'" >
-                <h3>Settings for embedded sites</h3>
+                <h3>{{ $t('settings.embeddedSites.title') }}</h3>
                 <FrameSiteSettings
                   :parentHost="site?.host"
                   :hosts="site?.hostnames"
@@ -142,7 +142,7 @@
 
           <template v-if="selectedTab === 'default-extension-settings'" >
             <template v-if="!settings">
-              Loading settings ...
+              {{ $t('settings.loadingSite') }}
             </template>
             <template v-else>
               <h3>Default settings</h3>
@@ -175,7 +175,7 @@
               :settings="settings"
               :siteSettings="siteSettings"
             ></PlayerSelectorAdvancedForm>
-            <template v-else>Loading site settings, please wait ...</template>
+            <template v-else>{{ $t('settings.loadingSiteSettings') }}</template>
           </template>
 
           <template v-if="selectedTab === 'window.player-element-settings'">
@@ -186,7 +186,7 @@
               :settings="settings"
               :siteSettings="siteSettings"
             ></PlayerSelectorSimple>
-            <template v-else>Loading site settings, please wait ...</template>
+            <template v-else>{{ $t('settings.loadingSiteSettings') }}</template>
           </template>
 
 
@@ -270,6 +270,7 @@ import AfterUpdate from '@components/segments/AfterUpdate/AfterUpdate.vue';
 
 import WhatsNew from '@components/segments/ExtensionInfo/WhatsNew.vue';
 import About from '@components/segments/ExtensionInfo/About.vue';
+import { translate } from '@ui/utils/i18n';
 
 // not component:
 import BrowserDetect from '@src/ext/conf/BrowserDetect'
@@ -367,6 +368,28 @@ const DEFAULT_TABS = {
   updated: 'updated',
   popup: 'video-settings',
 }
+
+const TAB_LABEL_KEYS: Record<string, string> = {
+  'Video settings': 'settings.tabs.video-settings',
+  'Site and Extension options': 'settings.tabs.site-extension-settings',
+  'For this site': 'settings.tabs.for-this-site',
+  'For embedded sites': 'settings.tabs.embedded-extension-settings',
+  'Default settings': 'settings.tabs.default-extension-settings',
+  'For parent page': 'settings.tabs.for-parent-page',
+  'Website exceptions': 'settings.tabs.website-exceptions',
+  'Video player options': 'settings.tabs.video-player-options',
+  'Video player picker': 'settings.tabs.video-player-picker',
+  'Advanced options': 'settings.tabs.advanced-options',
+  'Autodetection options': 'settings.tabs.autodetection-options',
+  'UI settings': 'settings.tabs.ui-settings',
+  'Keyboard shortcuts': 'settings.tabs.keyboard-shortcuts',
+  'Player detection': 'settings.tabs.player-detection',
+  'Update completed': 'settings.tabs.update-completed',
+  "What's new": 'settings.tabs.whats-new',
+  'About': 'settings.tabs.about',
+  'Import & export settings': 'settings.tabs.import-export-settings',
+  'Debugging': 'settings.tabs.debugging',
+};
 
 export default defineComponent({
   components: {
@@ -475,8 +498,12 @@ export default defineComponent({
         if (!AVAILABLE_TABS[tab]) {
           continue;
         } else {
-          if (tab === 'site-extension-settings') {
-            const frames = AVAILABLE_TABS[tab].children?.find(x => x.id === 'embedded-extension-settings');
+          const tabConfig = {
+            ...AVAILABLE_TABS[tab],
+            children: AVAILABLE_TABS[tab].children?.map(child => ({...child})),
+          };
+          if (tab === 'site-extension-settings' || tab === 'window.site-extension-settings') {
+            const frames = tabConfig.children?.find(x => x.id === 'embedded-extension-settings');
             if (frames) {
               let frameCount = site?.hostnames?.length;
 
@@ -488,7 +515,12 @@ export default defineComponent({
               frames.disabled = !frameCount;
             }
           }
-          tabs.push(AVAILABLE_TABS[tab]);
+          tabConfig.label = translate(TAB_LABEL_KEYS[tabConfig.label] || tabConfig.label);
+          tabConfig.children = tabConfig.children?.map(child => ({
+            ...child,
+            label: translate(TAB_LABEL_KEYS[child.label] || child.label),
+          }));
+          tabs.push(tabConfig);
         }
       }
       this.tabs = tabs;

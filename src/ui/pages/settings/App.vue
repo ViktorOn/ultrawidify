@@ -34,11 +34,11 @@
       </PopupHead>
 
       <div v-else>
-        <h1 class="text-[3em] grow-0 shrink-0">Ultrawidify settings</h1>
+        <h1 class="text-[3em] grow-0 shrink-0">{{ $t('settings.title') }}</h1>
       </div>
 
       <div v-if="!settingsInitialized" class="flex flex-row w-full justify-center items-center">
-        Loading settings...
+        {{ $t('settings.loading') }}
       </div>
 
       <SettingsWindowContent v-else
